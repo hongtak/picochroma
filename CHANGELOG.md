@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2026-11-02
+
+- Add `c.strip(text)` to remove ANSI SGR colors, backgrounds, and effects while preserving text and other terminal controls.
+- Expose `.strip()` on every configured instance, independent of color support, with TypeScript declarations and callback support.
+- Cover nested styles, all palettes, external SGR formats, text preservation, and disabled output.
+
 ## 1.2.0 — 2026-10-27
 
 - Expose a read-only `level` property on the default export and every `createColors()` instance, reporting resolved support as `0`, `16`, `256`, or `'truecolor'`.

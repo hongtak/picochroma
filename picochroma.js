@@ -168,6 +168,10 @@ function restoreStyles(text, opening) {
   })
 }
 
+function strip(text) {
+  return text.replace(/(?:\x1b\[|\x9b)[0-?]*[ -/]*m/g, '')
+}
+
 function applyStyle(opening, str) {
   if (!opening) return str
   const text = String(str)
@@ -184,6 +188,7 @@ export function createColors({ level = 'auto', stream = 'stdout' } = {}) {
     ? getColorSupport(typeof process === 'undefined' ? undefined : process[stream])
     : { supported: level !== 0, truecolor: level === 'truecolor', colors256: level === 256 || level === 'truecolor' }
   const color = (text, format) => applyStyle(compileStyle(colorSupport, format), text)
+  color.strip = strip
   Object.defineProperty(color, 'level', {
     value: !colorSupport.supported ? 0 : colorSupport.truecolor ? 'truecolor' : colorSupport.colors256 ? 256 : 16,
     enumerable: true

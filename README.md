@@ -315,6 +315,19 @@ Detection is captured when `createColors()` is called. Create another instance t
 
 TypeScript users can import `ColorOptions` and `ColorLevel` as types alongside `createColors`.
 
+### `c.strip(text)`
+
+Remove ANSI styling to get the original text:
+
+```javascript
+const hello = `${c('Hello', 'green')}, ${c('World!', 'red')}`
+c.strip(hello) // 'Hello, World!'
+
+const plainLines = coloredLines.map(c.strip)
+```
+
+Available on the default export and every `createColors()` instance, including instances with styling disabled. It works as a detached function or callback and removes ANSI SGR codes for foregrounds, backgrounds, and text effects, including externally generated styles. Punctuation, whitespace, Unicode, and newlines are preserved exactly. Other terminal controls, such as cursor movement and hyperlink sequences, are left intact; this is a styling remover rather than a terminal-control sanitizer.
+
 ### `c.level`
 
 Read the resolved color support from the default export or any `createColors()` instance:

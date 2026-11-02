@@ -430,3 +430,47 @@ test('level and output remain captured together when the environment changes', (
       first('x', 'red'), second('x', 'red')];
   })()`), ['truecolor', 'truecolor', 0, '\x1b[31mx\x1b[0m', 'x'])
 })
+
+test('strip removes generated styles across every palette and nested combinations', () => {
+  assert.equal(evaluate(`(() => {
+    const text = '  Héllo, 世界! 👋\\t\\r\\nNext line\\n';
+    const formats = ['red', 'bg-blue', 'bright-cyan bg-bright-white',
+      'bold dim italic underline blink reverse hidden strikethrough',
+      'rgb(#abc) bgrgb(12, 34, 56)', 'red rgb(#123456) bold'];
+    for (const level of [0, 16, 256, 'truecolor']) {
+      const color = createColors({ level });
+      for (const format of formats) {
+        const styled = color(text, format);
+        if (c.strip(styled) !== text || color.strip(styled) !== text) return false;
+        if (color.strip(color.style(format)(text)) !== text) return false;
+        if (color.strip(color('before ' + color(text, 'blue') + ' after', format)) !== 'before ' + text + ' after') return false;
+      }
+    }
+    return c.strip(c('Hello', 'green') + ', ' + c('World!', 'red')) === 'Hello, World!';
+  })()`), true)
+})
+
+test('strip handles external SGR codes and preserves non-style text and controls', () => {
+  const cases = [
+    ['', ''], ['plain [31m text', 'plain [31m text'],
+    ['\x1b[31mred\x1b[m plain', 'red plain'],
+    ['\x1b[0;1;38;2;255;0;0mred\x1b[22;39m!', 'red!'],
+    ['\x1b[38:2::255:0:0mred\x1b[0m', 'red'],
+    ['\x9b32mgreen\x9b0m', 'green'],
+    ['\x1b[39m\x1b[49m\x1b[22m', ''],
+    ['\x1b[31', '\x1b[31'], ['\x1b[', '\x1b['],
+    ['line\x1b[2K\x1b[1G\n', 'line\x1b[2K\x1b[1G\n'],
+    ['\x1b]8;;https://example.com\x07link\x1b]8;;\x07', '\x1b]8;;https://example.com\x07link\x1b]8;;\x07']
+  ]
+  const actual = evaluate(`${JSON.stringify(cases)}.map(([text]) => c.strip(text))`)
+  assert.deepEqual(actual, cases.map(([, expected]) => expected))
+})
+
+test('strip works detached and as a callback even when output is disabled', () => {
+  assert.deepEqual(evaluate(`(() => {
+    const { strip } = c;
+    const plain = createColors({ level: 0 });
+    const inputs = ['\\x1b[31mone\\x1b[0m', '\\x1b[1mtwo\\x1b[m'];
+    return [inputs.map(strip), inputs.map(plain.strip), inputs.map(text => strip(strip(text)))];
+  })()`, null, { env: { NO_COLOR: '1' } }), Array(3).fill(['one', 'two']))
+})

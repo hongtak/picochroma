@@ -23,6 +23,8 @@ export interface Colors {
   (text: string, format?: string): string;
   /** Parse a format once using this instance's color settings, then reuse it. */
   style(format?: string): StyleFunction;
+  /** Remove ANSI SGR color, background, and effect codes, preserving other text and controls. */
+  strip(text: string): string;
 }
 
 /** Automatic detection, disabled styling, or an explicit palette. */

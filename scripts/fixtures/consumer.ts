@@ -1,6 +1,15 @@
 import c, { createColors, type ColorOptions, type ColorLevel, type ResolvedColorLevel } from 'picochroma'
 
 const plain: string = c('Hello')
+const stripped: string = c.strip(c('Hello', 'red'))
+const strippedLines: string[] = ['one', 'two'].map(c.strip)
+const detachedStrip: (text: string) => string = createColors({ level: 0 }).strip
+// @ts-expect-error strip requires text.
+c.strip()
+// @ts-expect-error strip takes string text only.
+c.strip(123)
+// @ts-expect-error strip returns a string.
+const wrongStrip: number = c.strip('Hello')
 const styled: string = c('Hello', 'bold red bg-white')
 const optional: string = c('Hello', undefined)
 const custom: string = c('Hello', 'rgb(#ff8800) bgrgb(0, 0, 0)')
