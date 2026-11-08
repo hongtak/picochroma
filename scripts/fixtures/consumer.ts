@@ -1,4 +1,4 @@
-import c, { createColors, type ColorOptions, type ColorLevel, type ResolvedColorLevel } from 'picochroma'
+import c, { createColors, validateFormat, type ColorOptions, type ColorLevel, type ResolvedColorLevel } from 'picochroma'
 
 const plain: string = c('Hello')
 const stripped: string = c.strip(c('Hello', 'red'))
@@ -65,3 +65,8 @@ success(42)
 c.style(['red'])
 // @ts-expect-error Reusable functions return strings.
 const wrongReusable: number = success('Done')
+
+const issues: import('picochroma').FormatIssue[] = c.validateFormat('gren bold')
+// @ts-expect-error Validation accepts a format string.
+c.validateFormat(123)
+const namedIssues: import('picochroma').FormatIssue[] = validateFormat('rgb()')

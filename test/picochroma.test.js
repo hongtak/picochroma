@@ -1,3 +1,4 @@
+import c, { createColors, validateFormat } from '../picochroma.js'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
@@ -473,4 +474,35 @@ test('strip works detached and as a callback even when output is disabled', () =
     const inputs = ['\\x1b[31mone\\x1b[0m', '\\x1b[1mtwo\\x1b[m'];
     return [inputs.map(strip), inputs.map(plain.strip), inputs.map(text => strip(strip(text)))];
   })()`, null, { env: { NO_COLOR: '1' } }), Array(3).fill(['one', 'two']))
+})
+
+test('format validation accepts the same styles as formatting at every level', () => {
+  const color = createColors({ level: 0 })
+  for (const format of [undefined, '', ' , ', 'RED bold, bg-bright-blue',
+    'rgb( +300, -1, 0 ) bgrgb(#ABC)', 'rgb(ff0012) dim', 'rgb(#f00) blue']) {
+    assert.deepEqual(validateFormat(format), [])
+    assert.deepEqual(color.validateFormat(format), [])
+  }
+})
+
+test('format validation reports original tokens in order without changing forgiving output', () => {
+  const format = 'Gren, bold BG-nope RGB(1, 2) constructor bgrgb(#oops) Gren RGB(1,2,3 underline'
+  const issues = [
+    { token: 'Gren', reason: 'unknown-style' },
+    { token: 'BG-nope', reason: 'unknown-style' },
+    { token: 'RGB(1, 2)', reason: 'invalid-color' },
+    { token: 'constructor', reason: 'unknown-style' },
+    { token: 'bgrgb(#oops)', reason: 'invalid-color' },
+    { token: 'Gren', reason: 'unknown-style' },
+    { token: 'RGB(1,2,3 underline', reason: 'invalid-color' }
+  ]
+  const color = createColors({ level: 16 })
+  assert.deepEqual(c.validateFormat(format), issues)
+  assert.deepEqual(color.validateFormat(format), issues)
+  assert.equal(color('x', format), color('x', 'bold'))
+  assert.equal(color.style(format)('x'), color('x', 'bold'))
+  assert.deepEqual(validateFormat('rgb(nope) red bgrgb()'), [
+    { token: 'rgb(nope)', reason: 'invalid-color' },
+    { token: 'bgrgb()', reason: 'invalid-color' }
+  ])
 })

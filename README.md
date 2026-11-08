@@ -388,3 +388,21 @@ console.log(c('Name', 'bold white bg-blue') + ' | ' +
 ## Maintainers
 
 - [Choi Hong Tak](https://github.com/hongtak)
+
+### `validateFormat(format?)`
+
+Check a style string before using it, for example when loading configuration:
+
+```javascript
+import c, { validateFormat } from 'picochroma'
+
+validateFormat('gren bold rgb(1,2)')
+// [
+//   { token: 'gren', reason: 'unknown-style' },
+//   { token: 'rgb(1,2)', reason: 'invalid-color' }
+// ]
+
+c.validateFormat('green bold') // []
+```
+
+The named export and the method on each instance report the same issues regardless of color support. An empty array means the format is valid. Issues are returned in input order with the original token spelling. Named colors and effects, RGB syntax, and recovery from unterminated colors follow the same rules as styling. Ordinary calls and reusable styles continue to ignore invalid tokens.

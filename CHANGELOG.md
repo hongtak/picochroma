@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 — 2026-11-08
+
+- Add optional format validation through `validateFormat(format?)` and the equivalent instance method. Report unknown styles and invalid colors in input order without changing forgiving formatting.
+
 ## 1.3.0 — 2026-11-02
 
 - Add `c.strip(text)` to remove ANSI SGR colors, backgrounds, and effects while preserving text and other terminal controls.

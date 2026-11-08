@@ -25,6 +25,8 @@ export interface Colors {
   style(format?: string): StyleFunction;
   /** Remove ANSI SGR color, background, and effect codes, preserving other text and controls. */
   strip(text: string): string;
+  /** Report rejected tokens independently of the current color level. */
+  validateFormat(format?: string): FormatIssue[];
 }
 
 /** Automatic detection, disabled styling, or an explicit palette. */
@@ -48,3 +50,12 @@ export interface ColorOptions {
  * const plain = createColors({ level: 0 });
  */
 export function createColors(options?: ColorOptions): typeof c;
+
+/** A rejected format token and why it was rejected. */
+export interface FormatIssue {
+  token: string;
+  reason: 'unknown-style' | 'invalid-color';
+}
+
+/** Report rejected tokens in input order. An empty array means the format is valid. */
+export function validateFormat(format?: string): FormatIssue[];

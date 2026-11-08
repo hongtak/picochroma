@@ -92,38 +92,38 @@ function parseColor(part, regex, codes, colorSupport) {
   return null
 }
 
+// An unterminated color expression consumes the remainder instead of leaking styles.
+const formatTokens = /(?:bgrgb|rgb)\([^)]*(?:\)|$)|[^\s,]+/gi
+
+function resolveStyle(part, colorSupport) {
+  if (part.startsWith('bg-')) return ansi.bg[part.slice(3)]
+  if (part.startsWith('rgb(')) return parseColor(part, rgbRegex, fg16, colorSupport)
+  if (part.startsWith('bgrgb(')) return parseColor(part, bgrgbRegex, bg16, colorSupport)
+  return ansi.fg[part] || ansi.effect[part]
+}
+
 function compileStyle(colorSupport, format = '') {
   if (!format || !colorSupport.supported) return ''
-
+  const parts = format.toLowerCase().trim().match(formatTokens) || []
   const styles = []
-  const fl = format.toLowerCase().trim()
-  // An unterminated color expression consumes the remainder instead of leaking styles.
-  const parts = fl.match(/(?:bgrgb|rgb)\([^)]*(?:\)|$)|[^\s,]+/g) || []
-
   for (const part of parts) {
-    if (ansi.fg[part]) { 
-      styles.push(ansi.fg[part]) 
-    }
-    else if (part.startsWith('bg-')) {
-      const cn = part.replace(/^bg-/, '')
-      if (ansi.bg[cn]) { 
-        styles.push(ansi.bg[cn]) 
-      }
-    }
-    else if (ansi.effect[part]) { 
-      styles.push(ansi.effect[part]) 
-    }
-    else if (part.startsWith('rgb(')) {
-      const s = parseColor(part, rgbRegex, fg16, colorSupport)
-      if (s) styles.push(s)
-    }
-    else if (part.startsWith('bgrgb(')) {
-      const s = parseColor(part, bgrgbRegex, bg16, colorSupport)
-      if (s) styles.push(s)
+    const style = resolveStyle(part, colorSupport)
+    if (style) styles.push(style)
+  }
+  return styles.join('')
+}
+
+export function validateFormat(format = '') {
+  const issues = []
+  for (const token of format.trim().match(formatTokens) || []) {
+    const part = token.toLowerCase()
+    if (!resolveStyle(part, { truecolor: true })) {
+      const reason = part.startsWith('rgb(') || part.startsWith('bgrgb(')
+        ? 'invalid-color' : 'unknown-style'
+      issues.push({ token, reason })
     }
   }
-
-  return styles.join('')
+  return issues
 }
 
 // Bold and dim share a reset; foreground/background RGB payloads are not SGR commands.
@@ -189,6 +189,7 @@ export function createColors({ level = 'auto', stream = 'stdout' } = {}) {
     : { supported: level !== 0, truecolor: level === 'truecolor', colors256: level === 256 || level === 'truecolor' }
   const color = (text, format) => applyStyle(compileStyle(colorSupport, format), text)
   color.strip = strip
+  color.validateFormat = validateFormat
   Object.defineProperty(color, 'level', {
     value: !colorSupport.supported ? 0 : colorSupport.truecolor ? 'truecolor' : colorSupport.colors256 ? 256 : 16,
     enumerable: true
