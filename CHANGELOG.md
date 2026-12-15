@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 — 2026-12-15
+
+- Restore outer styles after zero-padded ANSI resets, omitted SGR parameters, and 8-bit CSI resets.
+- Cover direct and reusable styles across all color levels and document how closed RGB tokens are parsed.
+
 ## 1.4.0 — 2026-11-08
 
 - Add optional format validation through `validateFormat(format?)` and the equivalent instance method. Report unknown styles and invalid colors in input order without changing forgiving formatting.

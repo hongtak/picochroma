@@ -169,11 +169,11 @@ console.log(c('Hidden text', 'hidden'))
 
 ### Combining Styles
 
-Combine multiple styles using spaces or commas:
+Combine multiple styles using spaces or commas. A closing `)` also ends a color token, so `rgb(255,0,0)bold` works with both styling and validation.
 
 Styles apply from left to right. If colors conflict, the last color wins, including RGB colors.
 
-When wrapping already styled text, outer styles resume after full ANSI resets (`ESC[0m` or `ESC[m`) and selective resets such as `ESC[39m` (foreground), `ESC[49m` (background), or `ESC[22m` (bold/dim). Selective resets restore only the affected outer styles. Explicit styles following a reset within the same SGR command take precedence.
+When wrapping already styled text, outer styles resume after full ANSI resets (`ESC[0m` or `ESC[m`) and selective resets such as `ESC[39m` (foreground), `ESC[49m` (background), or `ESC[22m` (bold/dim). Both ESC-prefixed and 8-bit CSI (`\x9b`) sequences support zero-padded codes and omitted parameters. Selective resets restore only the affected outer styles. Explicit styles following a reset within the same SGR command take precedence.
 
 ```javascript
 console.log(c('Bold red text', 'bold red'))
@@ -328,6 +328,24 @@ const plainLines = coloredLines.map(c.strip)
 
 Available on the default export and every `createColors()` instance, including instances with styling disabled. It works as a detached function or callback and removes ANSI SGR codes for foregrounds, backgrounds, and text effects, including externally generated styles. Punctuation, whitespace, Unicode, and newlines are preserved exactly. Other terminal controls, such as cursor movement and hyperlink sequences, are left intact; this is a styling remover rather than a terminal-control sanitizer.
 
+### `validateFormat(format?)`
+
+Check a style string before using it, for example when loading configuration:
+
+```javascript
+import c, { validateFormat } from 'picochroma'
+
+validateFormat('gren bold rgb(1,2)')
+// [
+//   { token: 'gren', reason: 'unknown-style' },
+//   { token: 'rgb(1,2)', reason: 'invalid-color' }
+// ]
+
+c.validateFormat('green bold') // []
+```
+
+The named export and the method on each instance report the same issues regardless of color support. An empty array means the format is valid. Issues are returned in input order with the original token spelling. Named colors and effects, RGB syntax, and recovery from unterminated colors follow the same rules as styling. Ordinary calls and reusable styles continue to ignore invalid tokens.
+
 ### `c.level`
 
 Read the resolved color support from the default export or any `createColors()` instance:
@@ -388,21 +406,3 @@ console.log(c('Name', 'bold white bg-blue') + ' | ' +
 ## Maintainers
 
 - [Choi Hong Tak](https://github.com/hongtak)
-
-### `validateFormat(format?)`
-
-Check a style string before using it, for example when loading configuration:
-
-```javascript
-import c, { validateFormat } from 'picochroma'
-
-validateFormat('gren bold rgb(1,2)')
-// [
-//   { token: 'gren', reason: 'unknown-style' },
-//   { token: 'rgb(1,2)', reason: 'invalid-color' }
-// ]
-
-c.validateFormat('green bold') // []
-```
-
-The named export and the method on each instance report the same issues regardless of color support. An empty array means the format is valid. Issues are returned in input order with the original token spelling. Named colors and effects, RGB syntax, and recovery from unterminated colors follow the same rules as styling. Ordinary calls and reusable styles continue to ignore invalid tokens.

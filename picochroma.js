@@ -141,12 +141,12 @@ function styleGroup(code) {
 
 function restoreStyles(text, opening) {
   // Keep picochroma's own simple full-reset nesting on the inexpensive path.
-  if (!/\x1b\[(?!0m)(?:m|0{2,}m|(?:[\d:]*;)*(?:0|22|23|24|25|27|28|29|39|49)(?:;|m))/.test(text)) {
+  if (!/\x9b|\x1b\[(?!0m)(?:[\d:]*;)*0*(?:22|23|24|25|27|28|29|39|49)?(?:;|m)/.test(text)) {
     return text.includes(ansi.reset) ? text.split(ansi.reset).join(ansi.reset + opening) : text
   }
   const styles = [...opening.matchAll(/\x1b\[([\d;]+)m/g)]
     .map(([escape, params]) => [escape, styleGroup(Number(params.split(';')[0]))])
-  return text.replace(/\x1b\[([\d;:]*)m/g, (escape, params) => {
+  return text.replace(/(?:\x1b\[|\x9b)([\d;:]*)m/g, (escape, params) => {
     const restore = new Set()
     const codes = params.split(';')
     for (let i = 0; i < codes.length; i++) {
@@ -175,7 +175,8 @@ function strip(text) {
 function applyStyle(opening, str) {
   if (!opening) return str
   const text = String(str)
-  return opening + (text.includes('\x1b[') ? restoreStyles(text, opening) : text) + ansi.reset
+  const hasAnsi = (text.includes('\x1b[') || text.includes('\x9b'))
+  return opening + (hasAnsi ? restoreStyles(text, opening) : text) + ansi.reset
 }
 export function createColors({ level = 'auto', stream = 'stdout' } = {}) {
   if (![ 'auto', 0, 16, 256, 'truecolor' ].includes(level)) {

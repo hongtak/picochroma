@@ -506,3 +506,33 @@ test('format validation reports original tokens in order without changing forgiv
     { token: 'bgrgb()', reason: 'invalid-color' }
   ])
 })
+
+test('padded, omitted and 8-bit SGR resets work without unrelated resets', () => {
+  for (const level of [0, 16, 256, 'truecolor']) {
+    const color = createColors({ level })
+    const format = 'red bold'
+    const opening = '\x1b[31m\x1b[1m'
+    for (const prefix of ['\x1b[', '\x9b']) {
+      for (const [params, restore] of [
+        ['039', '\x1b[31m'], ['0022', '\x1b[1m'], ['0', opening],
+        [';34', '\x1b[1m'], ['34;', opening], ['34;;32', '\x1b[1m'],
+        ['00;34', '\x1b[1m'], ['38;2;0;22;39', ''], ['38:2::0:22:39', '']
+      ]) {
+        const before = 'A' + prefix + params + 'm'
+        const text = before + 'B'
+        const expected = level === 0 ? text : opening + before + restore + 'B\x1b[0m'
+        assert.equal(color(text, format), expected)
+        assert.equal(color.style(format)(text), expected)
+      }
+    }
+  }
+})
+
+test('a closed RGB token can be followed immediately by another style', () => {
+  const color = createColors({ level: 'truecolor' })
+  for (const prefix of ['rgb', 'bgrgb']) {
+    const token = prefix + '(255,0,0)'
+    assert.deepEqual(validateFormat(token + 'bold'), [])
+    assert.equal(color('x', token + 'bold'), color('x', token + ' bold'))
+  }
+})
